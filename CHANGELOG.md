@@ -1,3 +1,36 @@
+# Auto Resume Agent v1.2.0
+
+## Pending messages
+
+- Compose a message while the quota is exhausted and let the monitor send it
+  when capacity returns. Open the **Pending messages** page from the sidebar, or
+  tick exactly one session on the dashboard and click **Pending messages**.
+- Support text plus up to four images (PNG, JPEG, GIF or WebP; 10 MB each,
+  25 MB total). Images are copied into the state directory so the original file
+  can be moved afterwards. Image-only messages get a neutral fallback text.
+- One message per session: saving replaces it, deleting removes the row and its
+  images. States are **Waiting**, **Sending**, **Sent**, **Delivery uncertain**
+  and **Failed**, each with an explanation for the wait.
+- Delivery waits for recovery to be enabled, a valid Pro/trial license, known
+  available quota (Codex), an idle session and no pending recovery for that
+  session. Pausing recovery pauses pending sends.
+- Codex delivery uses the app-server `thread/resume` + `turn/start` input with
+  `localImage` attachments; `codex queue` rejects images at runtime. OpenCode
+  1.19.x uses `prompt_async` file parts; OpenCode 2.x uses the prompt route's
+  `files` field with an inline data URI, verified against 2.2.7.
+- Ambiguous delivery is reported as **Delivery uncertain** and is never retried
+  automatically. A message cannot be edited or deleted while it is being sent.
+- Add `docs/PENDING_MESSAGES.md`, README sections in both languages and
+  five-language interface strings. The store page and guide describe the
+  feature.
+
+Validation: 292 automated tests, including the new storage, engine, protocol
+and GUI suites plus HTTP-level OpenCode 1.19.x/2.x delivery tests, a live
+OpenCode 2.2.7 prompt probe and the generated Codex 0.163.0 turn schema. A
+production quota-reset delivery was not exercised; see `docs/TESTING.md`.
+
+This release targets Windows x64, Linux x64, macOS arm64 and macOS x64.
+
 # Auto Resume Agent v1.1.1
 
 ## OpenCode desktop credential refresh
