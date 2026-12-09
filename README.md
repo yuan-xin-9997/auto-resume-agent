@@ -81,7 +81,7 @@ Download the archive matching your OS and processor from [Releases](https://gith
 | macOS 27, Apple Silicon | [`AutoResumeAgent-macos-arm64.tar.gz`](https://github.com/yuan-xin-9997/auto-resume-agent/releases/latest/download/AutoResumeAgent-macos-arm64.tar.gz) | Extract, run `sh install.sh`, open `~/Applications/AutoResumeAgent.app`. |
 | macOS 27, Intel | [`AutoResumeAgent-macos-x64.tar.gz`](https://github.com/yuan-xin-9997/auto-resume-agent/releases/download/v1.0.0/AutoResumeAgent-macos-x64.tar.gz) | Same procedure, Intel build. Latest releases have no Intel build; this links to 1.0.0. |
 
-1.2.0 ships Windows x64, Linux x64 and macOS Apple Silicon. Intel macOS remains on 1.0.0 until an x64 build is available.
+1.2.1 ships Windows x64, Linux x64 and macOS Apple Silicon. Intel macOS remains on 1.0.0 until an x64 build is available.
 
 macOS arm64 is also available in the [v1.1.1 pre-release](https://github.com/yuan-xin-9997/auto-resume-agent/releases/tag/v1.1.1) as `AutoResumeAgent-v1.1.1-macos-arm64.tar.gz`, installed the same way. The `latest` links above keep pointing at 1.1.0 until 1.1.1 is promoted to the stable channel.
 
