@@ -1,3 +1,31 @@
+# Auto Resume Agent v1.2.1
+
+## Pending-message and window-starter reliability
+
+- Codex text-only pending messages now use `codex queue --thread … --message …`,
+  the same durable path as recovery. The acknowledgement is deterministic even
+  when the session is open in Codex Desktop, so a delivered message is not left
+  as **Delivery uncertain** because an app-server reply was lost.
+- Codex messages with images keep the app-server `thread/resume` +
+  `turn/start` path with `localImage` attachments, because `codex queue` rejects
+  images at runtime. An ambiguous response is still reported as uncertain and is
+  never resent.
+- A queued pending message is shown as **Sent** with the "open the original
+  session" hint instead of an uncertain delivery.
+- Persist the window starter's last reason and write one `keeper_*` event when
+  that reason changes. A missed five-hour boundary can now be explained after
+  the fact (`keeper_waiting`, `keeper_recovery_first`, `keeper_waiting_quota`,
+  `keeper_no_window`, `keeper_license_required`, …) instead of disappearing
+  with the live GUI state.
+- Keep the recovery-first rule: a pending message waits while the same session
+  has an active recovery, and then waits for the session to be idle.
+
+Validation: 296 automated tests pass; see `docs/TESTING.md` for the 1.2.1
+record and the packaged-build checks.
+
+This release ships Windows x64, Linux x64 and macOS arm64 archives. Intel macOS
+remains on 1.0.0.
+
 # Auto Resume Agent v1.2.0
 
 ## Pending messages
