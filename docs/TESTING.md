@@ -1,5 +1,178 @@
 # Verification record
 
+## v1.2.2 — choose any session for pending messages (2026-12-16)
+
+- 307 automated tests pass on all three hosts: macOS 27.2.1 arm64 (172.48 s,
+  Python 3.12, PySide6 6.8.3, offscreen Qt), Windows 11 x64 (950.40 s) and
+  Ubuntu 24.04 x64 (229.27 s), up from 296 in the v1.2.1 record. The new
+  `tests/test_pending_picker.py` covers picker listing beyond the dashboard
+  filter, search, manual Codex UUID normalization and OpenCode ID validation,
+  multi-page fetch with deduplication and the 20-page cap, entry points from
+  the toolbar and empty state, load-failure fallback, and saving a message for
+  an unlisted target. `tests/test_pending_engine.py` adds delivery to a chosen
+  session while another session is watched.
+- The full suite passed with `QT_QPA_PLATFORM=offscreen` and loopback excluded
+  from the system HTTP proxy (`NO_PROXY=127.0.0.1,localhost`). The proxy note is
+  environmental; updater tests still enforce signature and checksum checks.
+- The pending picker and pending page layouts were rendered offscreen with Qt
+  for a visual check; picker-to-composer modal flow and picker cleanup on window
+  close were exercised with `QTimer`. These are automated layout/flow checks,
+  not a production quota-reset delivery.
+- Release candidates were built from the same working tree on the three build
+  hosts: Windows 11 x64 on the development host, Ubuntu 24.04 x64 on
+  `192.168.0.112`, and macOS 27.2.1 arm64 on the MacBook. All three bundles
+  report `1.2.2`; the packaged CLI `--version` and offscreen GUI `--smoke-test`
+  exited 0 on each host. The archives were:
+  - Windows x64: `AutoResumeAgent-v1.2.2-windows-x64.zip`, 94,177,793 bytes,
+    SHA-256 `0dd1d87356cce4cd9781c4959b95e51bb77b69e32258b3fe65c0563559dffeba`.
+  - macOS arm64: `AutoResumeAgent-v1.2.2-macos-arm64.tar.gz`, 131,535,485
+    bytes, SHA-256
+    `6e9def1bcc42c5ffcf71f9cd7c974eca4e25225d080535fedd705748938a73d4`.
+  - Linux x64: `AutoResumeAgent-v1.2.2-linux-x64.tar.gz`, 213,867,104 bytes,
+    SHA-256 `67e6d5c2683b70c2f685e5090ff718a885a73e4dd7b680506eff39215e5d6507`.
+  Stable aliases, per-archive `.sha256` files and `SHA256SUMS.txt` were
+  published alongside them.
+- The public
+  [`v1.2.2` GitHub release](https://github.com/yuan-xin-9997/auto-resume-agent/releases/tag/v1.2.2)
+  was published as Latest with 15 assets: three versioned archives, three
+  stable aliases, six `.sha256` files, `SHA256SUMS.txt`, `latest.json` and
+  `latest.json.sig`. GitHub's asset digests for the three versioned archives
+  match the hashes above.
+- The signed stable manifest was generated with `scripts/update_manifest.py`
+  and published through `POST /api/v1/admin/updates` (HTTP 200, channel
+  `stable`, version `1.2.2`, 1250 bytes, three platforms). The store's
+  `GET /updates/stable/latest.json` returned the exact signed bytes (SHA-256
+  `4ec8b56659cf517ab4b9d8558950dd96844bc11701d41bc7b4cf902b0f184271`) and the
+  `.sig` endpoint returned the same Base64 P-256 signature; the client's
+  `updates.UPDATE_PUBLIC_KEY` verified it. This was checked over the store's
+  LAN endpoint `http://192.168.0.112:20140`. `https://autoresume.yuan-xin.top`
+  reset TLS handshakes from the test network, so `update check` on the old
+  installed CLIs returned `network_error` (`SSL: UNEXPECTED_EOF_WHILE_READING`);
+  the public HTTPS route and in-app update flow were not validated, and both
+  machine updates below used the checksum-verified release archives directly.
+- macOS updated from 1.1.1 to 1.2.2: the old GUI was closed, the verified
+  archive's `install.sh` was run, and the new app reports
+  `CFBundleShortVersionString=1.2.2`; the installed CLI reports `1.2.2`, the
+  packaged app's offscreen `--smoke-test` exited 0, and the GUI was relaunched
+  as a single 1.2.2 process. `trial.json` was byte-identical before and after;
+  `license.json` kept the same activation fields and only refreshed
+  `last_seen`; `state.sqlite3` was retained (recoveries 8 and session_names 67
+  unchanged; events 167→168 and settings 15→17 as the new build started).
+- Windows updated from 1.2.1 to 1.2.2: the running GUI was closed and the
+  extracted 1.2.2 package's `cli\auto-resume-agent.exe install` exited 0.
+  `installed.json` records version `1.2.2` and state directory
+  `%LOCALAPPDATA%\AutoResumeAgent`; the installed CLI reports `1.2.2`, the
+  installed GUI's offscreen `--smoke-test` exited 0, and the updated GUI was
+  relaunched in the interactive user session. `trial.json` was unchanged and
+  `license.json` stayed activated (the app refreshed `last_seen`); SQLite
+  counts were identical before and after the update: watched 2, recoveries 42,
+  events 257, session_names 176, pending_messages 1, settings 18.
+- **Not yet recorded**: a real quota-exhausted → reset → pending delivery after
+  this UI change. The automated suite never sends to a real session.
+
+## v1.2.1 — pending acknowledgement and keeper diagnostics (2026-12-09)
+
+- 296 automated tests pass on the development Windows 11 host (up from 293 in
+  the 1.2.0 record).
+- Text-only Codex pending messages are sent through `codex queue`; the protocol
+  tests assert the queue path and that images still use `thread/resume` +
+  `turn/start` with `localImage`.
+- The engine records a queued result as `sent` with the `open_session` hint;
+  the engine tests cover the state/detail change.
+- The window starter persists its last reason and emits exactly one
+  `keeper_*` event per reason change; a new engine test covers the persisted
+  value and the no-duplicate event.
+- Incident review: a pending message created while quota was exhausted was
+  delivered in the conversation (matching user text, trailing newline only) at
+  the next session start, but the app recorded delivery-uncertain because the
+  app-server reply was lost while the recovery turn was active. The 1.2.1 queue
+  path avoids that acknowledgement race for text; the existing row was
+  corrected to `sent`.
+- Release candidates were built on the same three hosts as 1.2.0. All three
+  bundles report `1.2.1`; the Linux tarball passed the frozen CLI and offscreen
+  GUI smoke tests, the macOS `.app` reported
+  `CFBundleShortVersionString=1.2.1` and exited `0` from `--smoke-test`, and the
+  Windows archive was installed over the per-user installation (`installed.json`
+  `1.2.1`). The installed 1.2.1 GUI starts and its `doctor` against the local
+  OpenCode 2.3.0 service reports every check `ok`.
+- Keeper diagnostics were observed on the installed build: one
+  `keeper_waiting` event was written at 20:11:27 and
+  `window_keeper_reason="keeper_waiting"` with a fresh `checked_at` was stored;
+  the next reported primary boundary was 21:59 while quota was exhausted.
+- The public `v1.2.1` release was published with Windows x64, Linux x64 and
+  macOS arm64 archives, stable aliases, `SHA256SUMS.txt` and the signed
+  manifest. GitHub asset digests match the manifest hashes; the live store
+  manifest was downloaded and its ECDSA signature verified; the stable
+  `releases/latest/download/*` links redirect to `v1.2.1`.
+
+## v1.2.0 — pending messages (2026-12-06)
+
+- 292 automated tests pass on the development Windows 11 host (previously 210
+  in the v1.1.1 record; the new files are `tests/test_pending.py`,
+  `tests/test_pending_engine.py`, `tests/test_pending_protocols.py` and
+  `tests/test_pending_gui.py`, plus end-to-end pending delivery tests in
+  `tests/test_opencode.py` and `tests/test_opencode_v2.py`).
+- `test_pending.py` covers text normalization and limits, magic-byte detection
+  for PNG/JPEG/GIF/WebP, copy/replace/delete of the image directory, rejection
+  of oversized, invalid and traversal-shaped entries, missing-file failure, and
+  the SQLite lifecycle including the mid-send edit guard.
+- `test_pending_engine.py` covers the quota-reset wait (`waiting_quota`), unknown
+  quota for Codex versus a backend without quota, idle/busy sessions, pause,
+  archived and unreadable sessions, ambiguous delivery with no second send,
+  crash-claim reconciliation, recovery-first ordering, image-only fallback and
+  the text-only fallback path for a backend without `send_message`.
+- `test_pending_protocols.py` asserts the exact payloads: Codex
+  `thread/resume` then `turn/start` with `text` + `localImage`, OpenCode 1.19.x
+  `prompt_async` file parts with a data URL, and OpenCode 2.x prompt `files`
+  with an inline data URI and `source: {type: inline}`.
+- `test_pending_gui.py` opens the fourth page through the new sidebar mapping,
+  checks the one-session selection rule, saves and reopens a draft with an
+  image, deletes it, verifies the quota hint text, rejects an invalid image and
+  switches the interface language.
+- The OpenCode end-to-end tests run the real `Engine` and `OpenCode` client
+  against a local HTTP fixture: a completed session plus a saved draft results
+  in one `prompt_async` POST whose file part carries the image data URL (1.19.x
+  shape), and one `/api/session/{id}/prompt` POST whose `files` entry carries an
+  inline data URI (2.x shape), with the row moving to `sent`.
+- Codex 0.163.0 was inspected locally: `codex app-server
+  generate-json-schema` exposes `TurnStartParams.input` with `text` and
+  `localImage` variants, and `codex queue --image` exits with
+  `` `codex queue` does not support image attachments``, which is why the
+  pending path uses the app-server turn instead of the recovery queue command.
+- OpenCode 2.2.7 was started on a temporary loopback port with a private
+  password. A temporary session was created, `POST
+  /api/session/{id}/prompt` accepted an inline 1×1 PNG with
+  `delivery: queue` and `resume: false`, and the response echoed the admitted
+  user message with `mime: image/png`. The session was deleted and the server
+  stopped afterwards.
+- The pending page and dialog were rendered offscreen with real Windows fonts
+  for layout review; the screenshots are review artifacts, not shipped assets.
+- Release candidates were built from the same working tree on the three build
+  hosts: Windows 11 x64 locally, Ubuntu 24.04 x64 on `192.168.0.112`, and macOS
+  27.2.1 arm64 on the MacBook. All three bundles report `1.2.0`; the Windows
+  archive was installed over the per-user installation and the installed GUI
+  passed `--smoke-test`. The Linux tarball passed the frozen CLI version check
+  and the offscreen GUI smoke test after installing the documented Ubuntu GUI
+  libraries. The macOS `.app` reported `CFBundleShortVersionString=1.2.0` and
+  exited `0` from `--smoke-test`.
+- The installed Windows 1.2.0 GUI connected to the local OpenCode 2.3.0
+  background service (`doctor`: `start`, `usage`, `thread_list`, `thread_read`,
+  `latest_turn` all `ok`), refreshed the three OpenCode Go windows and showed the
+  new **Pending messages** page. The original connection failure on the dev PC
+  was an OpenCode service that was not running on `127.0.0.1:28894`; starting the
+  2.3.0 background service restored connectivity. The GUI now keeps the
+  specific `opencode_connection_failed` message instead of the generic
+  "check login/path/network" text.
+- The public `v1.2.0` release was published with Windows x64, Linux x64 and
+  macOS arm64 archives, stable aliases, `SHA256SUMS.txt` and the signed
+  manifest. The live store manifest was downloaded and its ECDSA signature
+  verified with the embedded public key before this entry was written.
+- **Not yet recorded**: a real quota-exhausted → reset → pending delivery against
+  a production Codex account or a production OpenCode Go account. The automated
+  suite never sends to a real session and the live probe used `resume: false`,
+  so it did not consume quota. OpenCode 1.19.x image delivery was verified only
+  through the recorded request shape; no 1.19.x server was available locally.
+
 ## v1.1.1 — OpenCode desktop credential refresh (2026-11-12)
 
 - 210 automated tests pass on the development Windows 11 host, including three
@@ -33,10 +206,16 @@
 - The store published a signed manifest through `POST /api/v1/admin/updates`,
   served the exact signed bytes at `/updates/beta/latest.json`, and returned
   `404` after removal.
-- **Not yet recorded**: a packaged 1.0.0 → 1.1.0 update on each OS. That
-  acceptance run is performed after the v1.1.0 archives are published and is
-  reported separately; this entry is not evidence of a successful in-place
-  update.
+- Manual release build on 2026-11-12 from `85edb22`: Windows x64, Linux x64
+  (WSL Ubuntu 24.04) and macOS arm64 (M1 Pro, macOS 27.2). 207 tests passed on
+  each platform, the packaged CLI reported `1.1.0`, and the GUI smoke test
+  exited `0`. macOS x64 was not built; Intel macOS remains on 1.0.0.
+- The published stable manifest was fetched and verified by the packaged 1.1.0
+  CLI (`update_available: false`), while a source-level 1.0.0 check offered
+  1.1.0 with the three available platforms. Asset URLs were checked with HTTP
+  range requests; the Intel macOS download table links to the 1.0.0 archive.
+- **Not yet recorded**: an in-place 1.0.0 → 1.1.0 update. v1.0.0 has no update
+  client, so the first upgrade is manual; automatic updates start with 1.1.0.
 
 ## v1.0.0 — paid edition and offline licensing (2026-11-09)
 
