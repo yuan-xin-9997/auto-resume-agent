@@ -1,3 +1,33 @@
+# Auto Resume Agent v1.2.2
+
+## Choose any session for pending messages
+
+- Compose a pending message for any known session of the active agent. **New
+  pending message** on the **Pending messages** page opens a searchable session
+  picker; the empty state opens it too. Search by session name, session ID or
+  workspace directory.
+- The picker lists sessions beyond the currently loaded dashboard rows and
+  filter. It fetches the backend's full thread list page by page when a worker
+  is available, keeps sessions from the watch list, saved messages, recovery
+  history and cached names available, and falls back to cached sessions if the
+  list cannot be loaded.
+- Enter a session ID manually when a session is not listed. Codex IDs must be
+  UUIDs and are normalized; OpenCode IDs are validated for the configured
+  server. Invalid input stays in the dialog with an explanation.
+- Ticking exactly one session on the dashboard remains a shortcut that opens
+  the editor directly. With zero or several sessions ticked, the toolbar button
+  opens the picker. Ticking a row still does not change monitoring.
+- Pending messages remain one per session, scoped to the selected agent, and
+  delivered only to the exact target once quota returns and recovery is idle.
+  An unlisted ID is accepted by syntax only; delivery still requires a readable,
+  unarchived, supported session.
+
+Validation: 307 automated tests pass on macOS arm64; see `docs/TESTING.md` for
+the 1.2.2 record and the packaged-build checks.
+
+This release ships Windows x64, Linux x64 and macOS arm64 archives. Intel macOS
+remains on 1.0.0.
+
 # Auto Resume Agent v1.2.1
 
 ## Pending-message and window-starter reliability

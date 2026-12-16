@@ -67,7 +67,7 @@ Claude Code, Gemini CLI and cloud-only Codex sessions are not implemented.
 | Five languages | English · 简体中文 · 繁體中文 · 日本語 · 한국어. |
 | Signed updates | Daily signed-manifest check, SHA-256 archive verification, in-place update with rollback, and Stable / Beta channels. |
 | Local and private | State stays in a local SQLite database. No telemetry. The app checks a signed update manifest at most once a day; disable it in Settings. |
-| Pending messages | Write text and images for any session; delivered to that exact session when quota returns. |
+| Pending messages | Write text and images for any known session — search the thread list or enter a session ID; delivered to that exact session when quota returns. |
 | CLI | JSON output and exit codes for `usage`, `sessions`, `status`, `doctor`, `watch`, `check`, `add`, `enable` and licensing. |
 
 ## Download & installation
@@ -81,9 +81,7 @@ Download the archive matching your OS and processor from [Releases](https://gith
 | macOS 27, Apple Silicon | [`AutoResumeAgent-macos-arm64.tar.gz`](https://github.com/yuan-xin-9997/auto-resume-agent/releases/latest/download/AutoResumeAgent-macos-arm64.tar.gz) | Extract, run `sh install.sh`, open `~/Applications/AutoResumeAgent.app`. |
 | macOS 27, Intel | [`AutoResumeAgent-macos-x64.tar.gz`](https://github.com/yuan-xin-9997/auto-resume-agent/releases/download/v1.0.0/AutoResumeAgent-macos-x64.tar.gz) | Same procedure, Intel build. Latest releases have no Intel build; this links to 1.0.0. |
 
-1.2.1 ships Windows x64, Linux x64 and macOS Apple Silicon. Intel macOS remains on 1.0.0 until an x64 build is available.
-
-macOS arm64 is also available in the [v1.1.1 pre-release](https://github.com/yuan-xin-9997/auto-resume-agent/releases/tag/v1.1.1) as `AutoResumeAgent-v1.1.1-macos-arm64.tar.gz`, installed the same way. The `latest` links above keep pointing at 1.1.0 until 1.1.1 is promoted to the stable channel.
+1.2.2 ships Windows x64, Linux x64 and macOS Apple Silicon, and lets pending messages target any known session. Intel macOS remains on 1.0.0 until an x64 build is available.
 
 Checksums: [`SHA256SUMS.txt`](https://github.com/yuan-xin-9997/auto-resume-agent/releases/latest/download/SHA256SUMS.txt).
 
@@ -92,12 +90,12 @@ The bundles are unsigned and not notarized. Use your OS's normal approval flow i
 Verify the archive before extracting:
 
 ```powershell
-Get-FileHash .\AutoResumeAgent-v1.1.0-windows-x64.zip -Algorithm SHA256
+Get-FileHash .\AutoResumeAgent-v1.2.2-windows-x64.zip -Algorithm SHA256
 ```
 
 ```sh
-sha256sum AutoResumeAgent-v1.1.0-linux-x64.tar.gz
-shasum -a 256 AutoResumeAgent-v1.1.0-macos-arm64.tar.gz
+sha256sum AutoResumeAgent-v1.2.2-linux-x64.tar.gz
+shasum -a 256 AutoResumeAgent-v1.2.2-macos-arm64.tar.gz
 ```
 
 The adjacent `.sha256` file contains the expected value. See the [compatibility matrix](docs/COMPATIBILITY.md) for tested versions and evidence levels.
