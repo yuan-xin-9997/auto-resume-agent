@@ -96,6 +96,27 @@ This release ships Windows x64, Linux x64 and macOS arm64 archives; Intel macOS
 remains on 1.0.0. The bundles are not signed with a commercial certificate or
 notarized; the macOS bundle carries only PyInstaller's ad-hoc signature.
 
+### macOS in-place upgrade note
+
+The v1.3.0 macOS archive is intact and passes strict ad-hoc `codesign`
+validation when freshly extracted or installed into an absent destination.
+However, its bundled `install.sh` copies the app with `ditto` directly onto
+`~/Applications/AutoResumeAgent.app`. If that destination already exists, the
+contents are merged and stale files from the older version can remain; strict
+`codesign` verification of that merged installed bundle then fails. The
+installer was not changed in this release.
+
+To upgrade an existing macOS installation safely, quit the old app, move the
+existing `~/Applications/AutoResumeAgent.app` aside, preserve the state and
+its backups, then run `sh install.sh` from the verified archive. Verify the
+newly installed app with `codesign --verify --deep --strict` before launch.
+If an installer has already merged into an existing bundle, do not launch or
+keep that merged bundle as the installed app: move it aside as a mixed
+rollback, then install from the verified archive into the absent destination.
+The app bundle and the AutoResumeAgent state directory (which contains the
+`AutoResumeAgent.backup-*` state backups) are separate locations. See
+`docs/TESTING.md` for the recorded upgrade checks and their limits.
+
 # Auto Resume Agent v1.2.2
 
 ## Choose any session for pending messages

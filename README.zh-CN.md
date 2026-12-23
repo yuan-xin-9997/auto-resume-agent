@@ -94,6 +94,8 @@ Auto Resume Agent 也支持同一台电脑上的 Google **Antigravity 桌面应�
 | macOS 27 Apple Silicon | [`AutoResumeAgent-macos-arm64.tar.gz`](https://github.com/yuan-xin-9997/auto-resume-agent/releases/latest/download/AutoResumeAgent-macos-arm64.tar.gz) | 解压，运行 `sh install.sh`，打开 `~/Applications/AutoResumeAgent.app`。 |
 | macOS 27 Intel | [`AutoResumeAgent-macos-x64.tar.gz`](https://github.com/yuan-xin-9997/auto-resume-agent/releases/download/v1.0.0/AutoResumeAgent-macos-x64.tar.gz) | 同上，Intel 版本。最新版本暂无 Intel 构建，此链接指向 1.0.0。 |
 
+> **已有 macOS 安装升级到 1.3.0：** 包内 1.3.0 的 `install.sh` 会用 `ditto` 合并到已有的 `~/Applications/AutoResumeAgent.app`，可能残留 1.2.2 旧文件并导致严格 `codesign` 校验失败；安装到不存在的目标不受影响。请先退出旧应用、保留停止状态的备份，**安装前把已有应用包移到别处**，再从已校验的压缩包运行 `sh install.sh`，打开前验证 `codesign --verify --deep --strict ~/Applications/AutoResumeAgent.app`。如果已经合并到旧应用包，不要启动或继续把该合并包当作已安装的新版本：将它移走作为混合回滚包，再从已校验的解压目录安装干净副本。详见[实际测试记录](docs/TESTING.md)和 [v1.3.0 发布说明](https://github.com/yuan-xin-9997/auto-resume-agent/releases/tag/v1.3.0)。这是 1.3.0 安装脚本的已知限制；已发布压缩包未改动。
+
 1.3.0 新增 Google Antigravity 桌面应用支持，并提供 Windows x64、Linux x64 和 macOS arm64 安装包。Intel macOS 仍停留在 1.0.0，不属于 1.3.0。
 
 校验值：[`SHA256SUMS.txt`](https://github.com/yuan-xin-9997/auto-resume-agent/releases/latest/download/SHA256SUMS.txt)。

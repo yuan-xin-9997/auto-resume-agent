@@ -1,6 +1,6 @@
 # Compatibility and verification matrix
 
-## v1.3.0 — Google Antigravity (feature evidence 2026-12-23; final packaging 2026-12-24 CST)
+## v1.3.0 — Google Antigravity (feature evidence 2026-12-23; final packaging, release and host-upgrade verification 2026-12-24 CST)
 
 v1.3.0 adds the **Google Antigravity desktop app** as a third backend. The
 adapter uses the app's own local language server (Connect HTTP+JSON on
@@ -91,7 +91,7 @@ now scoped per agent, and the quota-due correction below also applies to them.
   421 passed and 1 failed because `tests/test_release_metadata.py` still
   expected the nonexistent 1.3.0 `macos-x64` archive; test-only commit
   `78c7eee` corrected it and the targeted test passes locally (3 passed). CI
-  run `51380244579` on final HEAD `78c7eee` completed success with **422 passed
+  run `51380244579` on code/test HEAD `78c7eee` completed success with **422 passed
   in 274.84 s (0:04:34)** (00:20:40–00:26:10 CST); native/finalize were skipped
   by design and the final archives remain the local native builds below. The
   earlier failure is superseded.
@@ -242,7 +242,7 @@ adapter remains available unchanged.
 | Level | What it proves | Current evidence |
 | --- | --- | --- |
 | Simulated protocol and state tests | Adapter parsing, classification, durable claims, pause/cancel races, ambiguous delivery and restart behavior against deterministic replies | `python -m pytest -q`; synthetic fixtures in `tests/fixtures/protocol/` |
-| Packaged startup | The frozen CLI and GUI start on the built architecture; bundled licenses are present | Earlier releases: GitHub Actions on Windows x64, Linux x64, macOS arm64 and macOS x64. 1.3.0: three local native builds (Windows 11 x64, WSL2 Ubuntu 24.04.1 x64, macOS 27.3 arm64) with packaged CLI/GUI startup smoke only; Linux/macOS smoke used extracted temporary copies and no installer; the automated suite remained Windows-only |
+| Packaged startup | The frozen CLI and GUI start on the built architecture; bundled licenses are present | Earlier releases: GitHub Actions on Windows x64, Linux x64, macOS arm64 and macOS x64. 1.3.0: three local native builds (Windows 11 x64, WSL2 Ubuntu 24.04.1 x64, macOS 27.3 arm64) with packaged CLI/GUI startup smoke; Linux/macOS build-stage smoke used extracted temporary copies and no installer; the automated suite remained Windows-only. Published artifacts were later installed and launched in actual Windows/macOS host upgrades recorded below |
 | Real Antigravity local service | A real Antigravity installation exposes quota groups and a real quota-failure reset, and its local language server accepts a text send to a disposable probe | 2026-12-23 Windows 11 x64 / Antigravity 2.43.0: hub/CSRF, conversation list/status, four quota windows, a real `429` / `QUOTA_EXHAUSTED` turn and a passing `doctor`; one-off `Antigravity.submit()` to a disposable Gemini probe returned `accepted`, the turn then advanced and completed, and the probe was deleted. macOS 27.3 arm64 / 2.38.0: stdlib smoke and a read-only zero-session probe only; no pytest, sign-in, send or recovery. Not re-run by the suite. |
 | Real platform recovery | A real agent accepted and executed a continuation in an isolated session | Historical v0.2.0 OpenCode 1.19.3 check with an isolated server and local fixture provider; historical v0.4.4 Codex queue/helper checks; 2026-11-02 OpenCode 2.2.5 synthetic `prompt` delivery in a temporary session, deleted afterward. These are not re-run by the automated suite. |
 
@@ -272,9 +272,9 @@ adapter remains available unchanged.
 
 | Platform | Target | Verification status |
 | --- | --- | --- |
-| Windows 10 1809+ / 11, x64 | Installer and portable launch | v1.3.0: local Windows 11 x64 build (rebuilt from frozen READMEs), packaged CLI/GUI startup smoke and the Windows-only automated suite; earlier CI/interactive checks in history |
-| Ubuntu 24.04 / 26.04, x64 | Tarball and installer | v1.3.0: local WSL2 Ubuntu 24.04.1 x64 build and extracted packaged CLI/GUI startup smoke only; no pytest or installer run; earlier CI build/startup and Ubuntu 24.04 interactive checks in history |
-| macOS 27, Apple Silicon / Intel | App bundle and installer | v1.3.0 arm64: local macOS 27.3 arm64 build and extracted packaged CLI/GUI startup smoke only; no pytest or installer run; Intel macOS remains on 1.0.0; earlier CI/interactive checks in history |
+| Windows 10 1809+ / 11, x64 | Installer and portable launch | v1.3.0: local Windows 11 x64 build and packaged startup smoke, Windows-only automated suite, and actual 1.2.2 → 1.3.0 host upgrade via packaged `cli/auto-resume-agent.exe install` from the public extract with retained state and read-only SQLite checks; earlier CI/interactive checks in history |
+| Ubuntu 24.04 / 26.04, x64 | Tarball and installer | v1.3.0: local WSL2 Ubuntu 24.04.1 x64 build and extracted packaged CLI/GUI startup smoke only; no pytest, installer, or Linux host upgrade run; public artifact availability was verified; earlier CI build/startup and Ubuntu 24.04 interactive checks in history |
+| macOS 27, Apple Silicon / Intel | App bundle and installer | v1.3.0 arm64: local macOS 27.3 arm64 build and startup smoke, actual 1.2.2 → 1.3.0 host upgrade from the pristine public extract into an absent target, strict ad-hoc codesign and launch at 1.3.0 with retained state checks; no pytest and no real-state smoke/long soak. Packaged `install.sh` must not overlay an existing app (see installer limitation below); Intel macOS remains on 1.0.0; earlier CI/interactive checks in history |
 
 macOS arm64 was first verified on macOS 27.2.1 for frozen CLI/GUI startup,
 `doctor`, and the bundle version during the v1.1.1 pre-release. The 1.3.0
@@ -296,9 +296,11 @@ and final archive bytes below are unchanged. All three archives embed the final
 `README.zh-CN.md` (37,631 bytes, SHA-256
 `046ec0978928ab5e707d31864e16f980583857cf7f9ccbadc8b173cd148d4b5a`), with
 `LICENSE` (4,103 bytes) and `THIRD_PARTY_NOTICES.md` (1,876 bytes) unchanged;
-`docs/` is not packaged. These are packaged startup checks only, not recovery
-end-to-end tests or installer verification. Intel macOS remains on 1.0.0 and
-no 1.3.0 Intel macOS archive exists.
+`docs/` is not packaged. The build-stage checks above are packaged startup
+checks only, not recovery end-to-end tests or installer verification;
+published-artifact installation and host-upgrade acceptance are recorded
+separately below. Intel macOS remains on 1.0.0 and no 1.3.0 Intel macOS
+archive exists.
 
 - **Windows 11 x64:** `dist/release/AutoResumeAgent-v1.3.0-windows-x64.zip`,
   **94,246,748 bytes**, SHA-256
@@ -343,9 +345,10 @@ no 1.3.0 Intel macOS archive exists.
   exists on the app/CLI (`Signature=adhoc`, no TeamIdentifier);
   `codesign --verify --deep --strict` returned 0, but there is no Developer ID
   signature and no notarization. Packed `install.sh` is mode 0644 (README uses
-  `sh install.sh`); no installer ran and installation is not verified. The
-  remote temporary files were cleaned up and the existing installed 1.2.2 Mac
-  app was untouched.
+  `sh install.sh`); no installer ran during the build smoke and installation
+  was not verified at that stage. Later host verification and the installer
+  limitation are recorded below. The remote temporary files were cleaned up
+  and the existing installed 1.2.2 Mac app was untouched by that build.
 
 Each versioned archive has a matching adjacent `.sha256`. The stable aliases
 `AutoResumeAgent-windows-x64.zip`, `AutoResumeAgent-linux-x64.tar.gz` and
@@ -357,23 +360,141 @@ manifest or a CI-produced artifact. The previous 1.2.2 manifest is retained as
 `SHA256SUMS-1.2.2.txt`; versioned 1.2.2 archives remain, while the local stable
 aliases point to 1.3.0.
 
-A final signed stable update manifest was generated locally at 2026-12-24
-00:16:36 CST (`released_at` 2026-12-23T16:16:36Z): version 1.3.0, schema 1,
-rollout 100%, seed 1.3.0, the exact three platform sizes and SHA-256 values
-above, and asset URLs under tag `v1.3.0`. Its SHA-256 is
-`815c80fd463fd7993542bf97e2549d4afa2e4236be1d66a4c225797701591577`. Local
-ECDSA P-256 P1363 verification passed and the stored public key matches the
-store configuration. Release/manifest publication and live store deployment
-are separate release-time checks and are not asserted by this local record.
+### Release, live manifest and host-upgrade verification — 2026-12-24 CST
+
+- **Public release and downloads:** GitHub Release
+  <https://github.com/yuan-xin-9997/auto-resume-agent/releases/tag/v1.3.0> is
+  public and latest: id `494903315`, publishedAt
+  `2026-12-23T16:50:20Z` (00:50:20 CST), `draft=false`, `prerelease=false`,
+  tag `v1.3.0` → public commit
+  `e0a6e6d26d7f0f38457910be0a1f34b24408101b`, 15 assets. Assets were digest-
+  and size-checked before publication. Unauthenticated direct HTTPS GETs of
+  release download URLs redirected to
+  `release-assets.githubusercontent.com` and succeeded for versioned assets,
+  stable aliases, sidecars and `SHA256SUMS.txt`. The public Windows ZIP
+  (94,246,748 bytes, SHA-256
+  `e453be7ac19e5eb47d23aac36205d2ef99a0ac63c3061446dd654da71bfe096b`,
+  downloaded 00:53:31 CST) and Linux tar.gz (220,905,227 bytes, SHA-256
+  `61a7fe2f6a200a9e25879238de6d50f03125ec868a10901df9194594157dc608`,
+  downloaded 00:57:28 CST) matched. The macOS tar.gz (131,302,810 bytes,
+  SHA-256
+  `0eccd2492a0bd56c1e9875b3edc4ae08d71b35535d231837c9304d1eab7b5e11`)
+  matched after controller download (16.4 s), `scp` (2.6 s) and re-hashing on
+  the Mac; a direct GitHub curl from the Mac timed out at about 87 s with
+  0 bytes, so that host did not download it directly. Public
+  `SHA256SUMS.txt` (301 bytes) has SHA-256
+  `b2f134610c88f1c61cbd263f874ea1f1fb2edbc431208034e5228f9fb830c065`;
+  public `latest.json` (1,250 bytes) has SHA-256
+  `815c80fd463fd7993542bf97e2549d4afa2e4236be1d66a4c225797701591577`; its
+  90-byte CRLF `.sig` has SHA-256
+  `fdd700ec3576d62d4f898133398109bad3188b886266775be36060cc31a76375`.
+- **Live signed manifest and store:** the locally generated 00:16:36 CST
+  manifest (`released_at` `2026-12-23T16:16:36Z`, version 1.3.0, schema 1,
+  rollout 100%, seed 1.3.0, exact three sizes/hashes and `v1.3.0` URLs) was
+  published through the production admin API with HTTP 200. LAN
+  `http://192.168.0.112:20140` and HTTPS
+  `https://autoresume.yuan-xin.top/updates/stable/latest.json` both returned
+  HTTP 200, 1,250 raw bytes identical to local, SHA-256
+  `815c80fd463fd7993542bf97e2549d4afa2e4236be1d66a4c225797701591577`. Both
+  `.sig` endpoints returned HTTP 200, 89 bytes LF, SHA-256
+  `6f461f2289bead84fd23d75977747605f6b3ce7e5ecab4d629e16e5bc4862ab5`;
+  normalized LF/base64 content equals the release/download 90-byte CRLF
+  signature. ECDSA P-256/SHA-256 P1363 verification with the app's
+  embedded/default public key passed; store `PRODUCT_VERSION=1.3.0`, with no
+  update public-key override. Store commit
+  `8199b5f884eeff901411347c7a6d867e4d5c5a60` was pushed; storefront tests
+  reported 74 passed, 1 skipped in 13.65 s; Jenkins
+  `Auto Resume Agent-Store` latest build #36 was SUCCESS (started by user
+  `yuanxin`, deployed 00:02:40–00:03:06 CST, about 26 s, health passed). LAN
+  and HTTPS `/healthz` returned HTTP 200 `{"ok":true,"mode":"prod"}`; homepage
+  JSON-LD reports `softwareVersion` 1.3.0 with Antigravity content; guide,
+  terms and `llms.txt` were updated (`llms.txt` 5,618 bytes, six `1.3.0`
+  occurrences including the Intel caveat). No real purchase or refund was
+  exercised.
+- **Windows 11 x64 actual host upgrade, 1.2.2 → 1.3.0:** the old GUI closed
+  gracefully, leaving no process. The sealed stopped-state backup
+  `AutoResumeAgent.backup-pre-1.3.0-20261224-005411` had 8 files, 262,843
+  bytes, byte-identical with mtimes preserved, including 157-byte trial and
+  383-byte license files. SQLite integrity/quick checks passed with 8 user
+  tables and 560 rows (events 296, pending 2, recoveries 45, session_names
+  184, settings 20, watch_exclusions 4, watched 1, window_starts 8); sensitive
+  contents were not printed. Installing with packaged
+  `cli/auto-resume-agent.exe install` from the verified public ZIP extract
+  exited 0 at 00:54:55–00:55:13 CST; `installed.json` reported 1.3.0; 496
+  installed files matched the verified extract byte-for-byte; the old app was
+  retained as `AutoResumeAgent.previous-ea2534e5`. The new GUI launched at
+  00:55:36 CST as PID 25480, sole GUI under the new install. After running,
+  trial bytes and fields were identical to backup; license activation,
+  identity, code, customer, key, serial and machine fields were retained and
+  only `last_seen` naturally changed. Read-only SQLite checks found the same
+  8 tables, 560 rows and per-table counts; existing events, session_names and
+  watch data were unchanged, with only scheduler due timestamps in
+  pending_messages/recoveries and one settings value refreshed;
+  `foreign_key_check` was 0. No full device smoke ran on real state. The
+  stopped backup retains the baseline bytes for trial and license; while
+  running, trial remained byte-identical, but raw license bytes were not
+  promised to remain stable.
+- **macOS 27.3 arm64 actual host upgrade, 1.2.2 → 1.3.0, and installer
+  limitation:** the old 1.2.2 GUI was PID 76045. The stopped snapshot
+  `AutoResumeAgent.backup-pre-1.3.0-20261224-005822` at 00:58:22 CST was mode
+  0700, with byte-exact 157-byte trial and 383-byte license; its 98,304-byte
+  online SQLite backup passed integrity/quick checks with 294 total rows
+  across 8 tables (events 192, pending 0, recoveries 8, session_names 73,
+  settings 18, watch_exclusions 1, watched 0, window_starts 2).
+  `osascript` quit returned rc 1 / error -128 at 00:58:41 CST for an
+  unestablished reason; read-only checks at 00:59:03 found PID 76045 and all
+  `AutoResumeAgent` processes absent, with no force-kill. Trial stayed
+  byte-identical; SQLite stayed ok with the same counts; license had already
+  been naturally rewritten by the old app after the snapshot. The public
+  archive was verified in a fresh isolated directory (size, SHA exact,
+  embedded READMEs, Info.plist 1.3.0 arm64, CLI 1.3.0, ad-hoc-only strict
+  codesign rc 0). A first `sh install.sh` over existing 1.2.2 exited 0 but
+  produced a merged, polluted bundle with 453 entries versus the extract's
+  375: 78 extra stale old files plus directory mode differences. It was never
+  launched and failed strict codesign. At 01:04:02 CST it was atomically
+  moved to
+  `~/Library/Application Support/AutoResumeAgent.rollback-app-pre-1.3.0-20261224-010402`
+  (mode 0755, 454 entries including root), retained as a mixed rollback, not
+  a clean 1.2.2 fallback; the original clean 1.2.2 app was overwritten by
+  that merge. Four state backups are separate. Running `sh install.sh` again
+  from the exact verified extract into the now absent destination at
+  01:04:02–01:04:03 CST exited 0 in about 1 s. Installed equalled extract:
+  375 entries with identical hashes, types, symlink targets and modes,
+  including GUI main SHA-256
+  `974ba744d5452ac31cc384308d71ba82261b19593c12baba4129c1c4c8f8b739`,
+  Info.plist
+  `ab207628282f4b6905d8cf645d0bc85aa98e03c47f7e5ec1dbbd11c41b293cbc`
+  and CLI
+  `e5c1ce61f5b197e46f90b560e61912e50b74ed24b509994fea93520186a07388`;
+  strict codesign rc 0 on app and CLI, ad-hoc only. Normal `open` returned 0
+  at 01:05:42 CST; new GUI PID 24871 (ppid 1) was the single instance, old
+  PID 76045 absent, LaunchServices Foreground, version 1.3.0, executable
+  under installed app. Read-only check 01:07:57 CST: SQLite and all counts
+  matched snapshot/prelaunch (294, delta 0); 157-byte trial valid and
+  byte-identical to both; 383-byte license valid with snapshot structure but
+  bytes differed from both snapshot and prelaunch because of the old app's
+  post-snapshot rewrite and the launch. Snapshot integrity held (4 files
+  retained), state mode 0700, all backups and mixed rollback retained. Final
+  recheck 01:09:20 CST still found PID 24871 sole instance and codesign rc 0;
+  verifier temp WORK was cleaned. No real-state smoke, restore or long soak
+  ran. **Limitation/workaround:** public pristine archive installs correctly
+  into an absent target, but `install.sh` overlays via `ditto` onto an
+  existing bundle and is unsafe in place. For in-place macOS upgrades, quit,
+  back up stopped state, move the existing bundle aside before installing,
+  install from the verified extract, and verify strict codesign before
+  opening. No installer source changed.
 
 ## Not verified by this change
 
 - Real quota exhaustion and recovery against a production Codex account.
 - **Suite and installer scope:** the full automated suite ran only on Windows
   11 x64 (422 passed in 720.21 s). No pytest suite ran on Linux x64 or macOS
-  arm64; their 1.3.0 evidence is limited to local native packaging and
-  extracted packaged CLI/GUI startup smoke. No installer flow was exercised on
-  Linux or macOS.
+  arm64; their 1.3.0 evidence is limited to local native packaging/startup
+  smoke plus the actual macOS host upgrade recorded above. Linux had no
+  installer or host-upgrade acceptance. macOS was upgraded from the pristine
+  extract into an absent destination; no real-state smoke, restore or long
+  soak ran, and the in-place overlay failure is retained as a documented
+  installer limitation.
 - A complete real Antigravity quota-exhausted → reset → automatic Engine
   recovery, or adapter-driven delivery to a quota-exhausted Antigravity
   conversation. The one-off adapter submit probe did not begin from quota
@@ -390,8 +511,13 @@ are separate release-time checks and are not asserted by this local record.
   Go/Go Plus reset; the 2.2.5 synthetic delivery used a real local service but
   did not force quota exhaustion.
 - Versions other than the documented baselines.
+- In-app update banner/staged automatic update and rollout behavior, or a
+  restore on real state; the verified host upgrades used released artifacts
+  manually. Real purchase/refund flows and security-reporting channel
+  acceptance were also not exercised.
 - Certificate-based code signing, Apple notarization, or SmartScreen/Gatekeeper
-  acceptance (the macOS app's ad-hoc signature was verified structurally only).
+  acceptance (the macOS app's ad-hoc signature was verified structurally and
+  by normal launch, not as OS acceptance).
 - Exactly-once execution across the Codex CLI boundary; the final read-to-queue
   race remains because the CLI has no expected-turn atomic precondition.
 - The delivery command itself: `doctor` never submits, so it does not exercise
