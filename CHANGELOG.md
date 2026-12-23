@@ -1,3 +1,101 @@
+# Auto Resume Agent v1.3.0
+
+## Google Antigravity desktop support
+
+- Add Google's **Antigravity desktop app** as a third backend alongside Codex
+  and OpenCode. This is the desktop app, not the separate "Antigravity Prism"
+  plugin. ARA discovers the local language server from
+  `~/.gemini/antigravity/daemon/hub_*.json` (or the `ANTIGRAVITY_HOME` profile
+  root). There is no URL, token or CSRF setting: the CSRF header value is read
+  from the active hub file at request time and is never stored, logged or
+  displayed.
+- The quota card shows both Antigravity model groups, **Gemini Models** and
+  **Claude and GPT models**, each with a 5-hour and a weekly window. A group is
+  usable only when all of its windows have remaining quota. Any usable group
+  makes the agent available; the snapshot is exhausted only when every exposed
+  group is definitely exhausted, using the earliest required group reset.
+  Missing, partial or unparseable quota data is unknown, not assumed usable,
+  and no model group is inferred from conversation text.
+- A quota failure is recognized only from the failed turn's structured error:
+  its last non-system step is `CORTEX_STEP_TYPE_ERROR_MESSAGE` with
+  `errorCode: 429` and a `QUOTA_EXHAUSTED` detail. The reset comes from
+  `quotaResetTimeStamp`, with the relative RetryInfo `retryDelay` fallback.
+  Plain `429` errors without that metadata use bounded rate-limit backoff; a
+  5xx error is not a quota reset even if it carries quota details. When
+  `lastUserInputStepIndex` is missing, the latest `USER_INPUT` in the inspected
+  tail supplies turn identity, falling back to `0`.
+- Recovery is scheduled from the failed turn's own reset, not the account-wide
+  quota snapshot, so exhaustion of one model group is not treated as exhaustion
+  of the other. An unknown or partial snapshot does not block recovery or
+  pending messages. When every exposed group is confirmed exhausted and the
+  earliest reset is known, a new recovery's first attempt and pending delivery
+  wait for that reset; a later `retryAt` reported by the failed turn is
+  preserved.
+- Auto-watch is on by default for Antigravity. Running conversations and those
+  whose latest turn failed with a quota error are adopted; completed,
+  user-interrupted and archived conversations are excluded, and a completed
+  conversation is unwatched when no recovery is active. **Recovery sending for
+  a new Antigravity state is off until explicitly enabled**, like OpenCode.
+- Text recovery and text pending messages use one `SendUserCascadeMessage` RPC
+  to the exact original conversation ID, with one text item and no attachments.
+  An HTTP 2xx response with a JSON object is **Accepted** — the local language
+  server received the request, not proof that a turn ran or completed. Any
+  timeout, exception, non-2xx response or non-object response is **Delivery
+  uncertain** and is never retried or resent automatically. Antigravity has no
+  `start_turn`, so queued-recovery retry is unavailable (`retry_unavailable`).
+- Antigravity pending messages are **text-only**. The composer disables adding
+  images, and an image-bearing message fails with `images_unsupported` before
+  any RPC. Delivery waits only while the snapshot is definitely unavailable:
+  to the earliest group reset + 2 seconds, or on a 30-second retry when no
+  future reset is known. It still requires enabled recovery, an idle session,
+  no active recovery for the same session, and a readable unarchived session.
+- The agent switcher, session list, quota card, pending messages, activity
+  history and `doctor` follow the selected agent. Each Antigravity profile root
+  has independent state under `antigravity/`, including its own auto-watch
+  setting and interval; changing a hub's port does not create a new identity.
+  Use `--agent antigravity` for CLI commands (`doctor`, `sessions`, `usage`,
+  `add`, `enable`, `watch`, `pause`, `interval` and `auto-watch`); Codex remains
+  the default. There is no Antigravity five-hour window starter (that optional
+  feature is Codex-only), no OpenCode Console login, and no workspace directory
+  in Antigravity's conversation list.
+- Backend source checks are now scoped per agent, so Codex state cannot adopt
+  or send to OpenCode or Antigravity conversations, and vice versa.
+
+## Verification and limits
+
+On Windows 11 x64 with Antigravity 2.43.0, real local hub/CSRF discovery,
+conversation listing and status, both quota groups and all four windows, a real
+failed turn carrying `errorCode: 429` / `QUOTA_EXHAUSTED` with reset metadata,
+and live `--agent antigravity doctor` (exit 0) were observed. One disposable
+direct Gemini submission was Accepted and completed; it did not involve quota
+exhaustion and was not an automatic-recovery run. macOS arm64 with Antigravity
+2.38.0 received only read-only checks (not signed in; no sends or recovery), and
+Linux had no live Antigravity test. Automatic recovery from a real
+quota-exhausted conversation, and live delivery to one, remain **unverified end
+to end**; other versions, concurrent hubs and stale hub files were not
+verified.
+
+Validation: **422 automated tests passed on Windows 11 x64**. Pytest did not run
+on Linux x64 or macOS arm64. The final Windows x64, Linux x64 and macOS arm64
+archives were built locally from the final READMEs and each passed the packaged
+CLI `--version` (printing `1.3.0`) and an isolated offscreen GUI `--smoke-test`.
+These are packaged startup checks, not recovery end-to-end tests. See
+`docs/TESTING.md` for dated evidence and exact coverage.
+
+Final archives:
+
+- Windows x64: `AutoResumeAgent-v1.3.0-windows-x64.zip`, **94,246,748 bytes**,
+  SHA-256 `e453be7ac19e5eb47d23aac36205d2ef99a0ac63c3061446dd654da71bfe096b`
+- Linux x64: `AutoResumeAgent-v1.3.0-linux-x64.tar.gz`, **220,905,227 bytes**,
+  SHA-256 `61a7fe2f6a200a9e25879238de6d50f03125ec868a10901df9194594157dc608`
+- macOS arm64: `AutoResumeAgent-v1.3.0-macos-arm64.tar.gz`, **131,302,810 bytes**,
+  SHA-256
+  `0eccd2492a0bd56c1e9875b3edc4ae08d71b35535d231837c9304d1eab7b5e11`
+
+This release ships Windows x64, Linux x64 and macOS arm64 archives; Intel macOS
+remains on 1.0.0. The bundles are not signed with a commercial certificate or
+notarized; the macOS bundle carries only PyInstaller's ad-hoc signature.
+
 # Auto Resume Agent v1.2.2
 
 ## Choose any session for pending messages

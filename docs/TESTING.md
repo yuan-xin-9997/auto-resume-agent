@@ -1,5 +1,206 @@
 # Verification record
 
+## v1.3.0 — Google Antigravity (feature evidence 2026-12-23; final packaging 2026-12-24 CST)
+
+Feature and live evidence below was gathered on 2026-12-23. The final archive
+rebuild and startup smoke happened on 2026-12-24 CST, after the docs-only README
+correction; those final packaging values are recorded in the local-builds bullet
+and are the latest verification.
+
+- A local Windows 11 x64 run (Python 3.11.5) passed **422 tests in 720.21 s
+  (0:12:00)**, exit 0, with no failures, errors, or skips reported. The run
+  includes 33 GUI cases (8 new Antigravity GUI) and all 97
+  Antigravity-specific cases across four files: `tests/test_antigravity.py`
+  (72), `tests/test_antigravity_engine.py` (12),
+  `tests/test_antigravity_cli.py` (5), and `tests/test_antigravity_gui.py` (8),
+  with a shared fake local hub in `tests/antigravity_harness.py`. The v1.2.2
+  record had 307 tests; no pytest suite ran on Linux x64 or macOS arm64 (see
+  below). No additional local full-suite run was made for the later docs-only
+  or test-only commits; the final CI run below did run the suite.
+- **CI status for these commits:** GitHub Actions run `51373904705` completed
+  successfully for feature commit `ada9eb2` (test job passed; native/finalize
+  jobs skipped; the archives here are local native builds). Docs-only run
+  `51378141684` on `03750fc` failed with 421 passed and 1 failed:
+  `tests/test_release_metadata.py` still required the nonexistent
+  `AutoResumeAgent-v1.3.0-macos-x64.tar.gz`. Test-only commit `78c7eee`
+  corrected that expectation to require the three shipped 1.3.0 archives and
+  reject the bogus Intel name; the targeted test passes locally (3 passed).
+  CI run `51380244579` on final HEAD `78c7eee` completed **success**: the test
+  job reported **422 passed in 274.84 s (0:04:34)**, created 2026-12-24
+  00:20:40 CST and completed 00:26:10 CST; native and finalize jobs were skipped
+  by design. The prior failed run is superseded. The final archives remain the
+  local native builds recorded below, built from `03750fc`; test-only `78c7eee`
+  changed no packaged input.
+- `tests/test_antigravity.py` covers hub discovery and rotation (newest live
+  hub, dead PIDs, bad JSON, empty tokens, port-file fallback, stale tokens,
+  proxy bypass), stable error codes, response limits and malformed bodies,
+  read-only identity and pagination, and privacy (no raw server text, safe
+  fields only). It exercises the Antigravity turn classifier: running states,
+  cancellation, trailing system steps, a structured `ERROR_MESSAGE` with
+  `429` / `QUOTA_EXHAUSTED`, absolute and relative reset fallbacks, plain `429`
+  rate limits, 5xx and unknown errors, and the missing-index tail fallback.
+  Quota cases cover both groups and four windows, group-aware availability,
+  all-exhausted earliest reset, unknown groups/resets, non-exposed quota,
+  clamping, and not-signed-in errors. Submission cases verify one plain-text
+  `SendUserCascadeMessage` body, at-most-once behavior, uncertainty on
+  timeout/transport/HTTP errors, and no resend after an auth failure.
+- `tests/test_antigravity_engine.py` runs the real Engine against the fake hub.
+  It covers running-conversation adoption, auto-watch off, scheduling at the
+  failed turn's `retryAt` without a quota gate, all-exhausted snapshot floors,
+  pending text delivery through `submit` with no resend, unknown and exposed
+  quota behavior, waiting for a known exhaustion, `images_unsupported` before
+  RPC, uncertain delivery without retry or echo, source isolation, a new turn
+  superseding a waiting recovery, and `retry_unavailable` without `start_turn`.
+- `tests/test_antigravity_cli.py` covers selected-store `auto-watch` and interval
+  persistence, OpenCode's continued rejection of `auto-watch`, read-only
+  `doctor` calls (no `SendUserCascadeMessage` or `GetCascadeTrajectory`) and
+  not-signed-in classification without leaking server text.
+- `tests/test_antigravity_gui.py` (8 cases) covers the third agent selector
+  without connection fields, Antigravity's own auto-watch and interval state,
+  translations in all five languages and version substitution, group-aware
+  quota summary/cards while the legacy Codex summary stays hidden, the
+  text-only pending dialog (Add/Remove image disabled and quota hints), and
+  Antigravity-specific error messages. Automated results cover the adapter,
+  CLI, Engine, and GUI behavior described here; they are not live recovery
+  tests.
+- **Final local builds and packaged startup (2026-12-24 CST):** after docs-only
+  commit `03750fc6714ec9f0fe149a13dde1ad604be6b13c` removed the nonexistent
+  Intel archive from the frozen READMEs, all three 1.3.0 archives were rebuilt
+  natively with `python scripts/build.py` on their target platforms from that
+  corrected snapshot and re-smoked. These are local native builds, not GitHub
+  Actions artifacts. Later test-only commit
+  `78c7eee621786d10948278ada45d81975d191a6a` changes only
+  `tests/test_release_metadata.py`, which is not packaged; the README, source
+  and final archive bytes recorded here are unchanged. `docs/` is not packaged.
+  Each CLI/GUI startup check below is packaging smoke only, not a recovery
+  end-to-end test or installer verification.
+  - **Windows 11 x64:** rebuilt from the corrected READMEs. The rebuild ran
+    00:11:08.798–00:14:45 CST and exited 0 with Python 3.11.5, PySide6 6.8.3
+    and PyInstaller 6.22.3. `dist/release/AutoResumeAgent-v1.3.0-windows-x64.zip`
+    was written 2026-12-24 00:14:44 CST, is **94,246,748 bytes**, and has
+    SHA-256 `e453be7ac19e5eb47d23aac36205d2ef99a0ac63c3061446dd654da71bfe096b`.
+    The zip has 537 entries under a single top-level directory and no unsafe
+    paths. Extracted packaged CLI `--version` printed `1.3.0` and exited 0
+    (2,163 ms). Isolated offscreen packaged GUI `--smoke-test` exited 0 in
+    6,675 ms with 0-byte stdout and stderr. No smoke process remained.
+  - **Linux x64 (WSL2 Ubuntu 24.04.1 LTS x86_64):** built from the corrected
+    READMEs in a temporary environment; the build ran 00:11:28–00:13:01 CST
+    and exited 0, and the final tar was written 00:12:58.
+    `dist/release/AutoResumeAgent-v1.3.0-linux-x64.tar.gz` is **220,905,227
+    bytes** and has SHA-256
+    `61a7fe2f6a200a9e25879238de6d50f03125ec868a10901df9194594157dc608`.
+    It has 702 entries (51 directories, 651 files) under top-level
+    `AutoResumeAgent-v1.3.0-linux-x64`, with no bad paths. Extraction totals
+    569,332,474 bytes and the embedded README hashes match. It contains
+    `cli/auto-resume-agent` and `gui/AutoResumeAgent` (both ELF 64-bit x86-64,
+    stripped), `licenses/` (four files), `install.sh`, `README`, `LICENSE` and
+    `THIRD_PARTY_NOTICES.md`. Smoke ran from an extracted temporary copy:
+    packaged CLI `--version` exited 0 with stdout `1.3.0` and 0-byte stderr
+    (98 ms); offscreen packaged GUI `--smoke-test` with isolated `HOME` exited
+    0 in 2,989 ms with 0-byte stdout and stderr. No installer was run.
+  - **macOS 27.3 arm64 (native over SSH):** built in a fresh remote temporary
+    directory from a clean `git archive` snapshot of `03750fc` (139 entries,
+    121 files, 1,116,579 bytes; snapshot SHA-256
+    `7a7fafe466d11e0435652b7adff3aeced379ded1b7dea4089888eafe38833445`), using
+    `uv` with Python 3.11.16, PySide6 6.8.3 and PyInstaller 6.22.3. The build
+    ran 00:13:22–00:14:08 CST (about 46 s), exited 0 with zero warning/error log
+    lines, and the final tar was written at 00:14:08.
+    `dist/release/AutoResumeAgent-v1.3.0-macos-arm64.tar.gz` is **131,302,810
+    bytes** and has SHA-256
+    `0eccd2492a0bd56c1e9875b3edc4ae08d71b35535d231837c9304d1eab7b5e11`.
+    gzip/tar validation passed. It has 775 entries: 472 regular files, 215
+    directories and 88 symlinks under `AutoResumeAgent-v1.3.0-macos-arm64`,
+    with no unsafe, duplicate or forbidden entries; all 88 extracted symlinks
+    resolve and regular files total 341,482,124 bytes. It contains
+    `AutoResumeAgent.app`, `cli/auto-resume-agent`, `install.sh`, `assets`,
+    `licenses/` (four files), `README`, `LICENSE` and
+    `THIRD_PARTY_NOTICES.md`. Neither embedded README mentions a 1.3.0
+    `macos-x64` archive. The app's `Info.plist` reports
+    `CFBundleShortVersionString=1.3.0` and `CFBundleVersion=1.3.0`. Packaged
+    CLI `--version` exited 0 with stdout `1.3.0\n` and empty stderr (about
+    5.09 s). The packaged GUI `--smoke-test` with offscreen Qt and isolated
+    `HOME`/`XDG`/`TMP` exited 0 (about 2.96 s) with 0-byte stdout and 148 bytes
+    on stderr, only a harmless Qt font-alias notice. `codesign` shows only
+    PyInstaller's ad-hoc signature on the app/CLI (`Signature=adhoc`, no
+    TeamIdentifier); `codesign --verify --deep --strict` returned 0, but there
+    is no Developer ID signature and no notarization. The packed `install.sh`
+    is mode 0644 (not executable directly); README uses `sh install.sh`. No
+    installer ran and installation is not verified. The old installed 1.2.2
+    Mac app was untouched; temporary files were cleaned up.
+- **Final embedded READMEs, archive aliases and local checksum manifest:** all
+  three final archives embed `README.md` (41,218 bytes, SHA-256
+  `d5766bc4e973068178dd0d030d650a197b78de3a419aee2106fd26c92b9daf89`) and
+  `README.zh-CN.md` (37,631 bytes, SHA-256
+  `046ec0978928ab5e707d31864e16f980583857cf7f9ccbadc8b173cd148d4b5a`), verified
+  in all three packages; `LICENSE` (4,103 bytes) and
+  `THIRD_PARTY_NOTICES.md` (1,876 bytes) are unchanged. The stable aliases
+  `AutoResumeAgent-windows-x64.zip`, `AutoResumeAgent-linux-x64.tar.gz` and
+  `AutoResumeAgent-macos-arm64.tar.gz` are the same bytes and hashes as their
+  1.3.0 versioned counterparts, and both adjacent `.sha256` files verify.
+  `dist/release/SHA256SUMS.txt` was rebuilt as a locally generated, checked
+  three-line (301-byte) combined manifest for those stable aliases; it is not
+  the signed update manifest or a CI-produced artifact. The previous 1.2.2
+  manifest is preserved as `SHA256SUMS-1.2.2.txt`; versioned 1.2.2 archives
+  remain, while the local stable aliases now point to 1.3.0.
+- **Final local signed update manifest:** a stable 1.3.0 manifest was generated
+  locally at 2026-12-24 00:16:36 CST (`released_at`
+  2026-12-23T16:16:36Z) for the final three archives: version 1.3.0, schema 1,
+  rollout 100%, seed 1.3.0, exact platform sizes and SHA-256 values above, and
+  asset URLs under tag `v1.3.0`. The manifest SHA-256 is
+  `815c80fd463fd7993542bf97e2549d4afa2e4236be1d66a4c225797701591577`.
+  Local ECDSA P-256 P1363 signature verification passed and the stored public
+  key matches the store configuration. Publication of the release/manifest and
+  live store deployment are separate release-time checks; this local record
+  does not assert that they completed.
+- **Windows 11 x64, Antigravity 2.43.0, live checks:** local hub/CSRF discovery,
+  conversation list/status, both quota groups and all four windows, and a real
+  failed turn classified as `ERROR_MESSAGE` / `errorCode: 429` /
+  `QUOTA_EXHAUSTED` with reset metadata were observed. The live
+  `--agent antigravity doctor` exited 0 with its checks ok. The pre-existing
+  real conversation was not modified.
+- **One-off adapter send probe:** `Antigravity.submit()` (directly, not through
+  the Engine or automatic recovery) sent one text message to a disposable Gemini
+  probe conversation and returned `accepted` at 2026-12-23 13:59:57 UTC. The
+  normalized turn ID advanced from `...:0` to inProgress and then completed at
+  `...:2` 3.63 seconds later. No quota exhaustion occurred during this probe.
+  The probe was permanently deleted with `DeleteConversation`; `GetConversation`
+  then returned 404, and `ListConversations` returned to the one pre-existing
+  session. This is send-path evidence only.
+- **macOS 27.3 arm64, Antigravity 2.38.0, read-only probes:** the Mac host's
+  default Python is 3.9.6 (below the project minimum) and it has no pytest, so
+  no automated suite or E2E test was run on Mac. A follow-up imported the 1.3.0
+  source snapshot under its existing uv Python 3.11.16. With no daemon, both
+  3.11.16 and 3.12.14 returned `_live_hubs() == []`; start, threads, running,
+  and usage all raised `BackendError: antigravity_not_running`, with zero HTTP
+  attempts. In a short authorized read-only launch of 2.38.0, `start()` returned
+  True, `threads()` returned `{"data": [], "nextCursor": None}`, `running()`
+  returned an empty set, and `usage()` raised
+  `BackendError: antigravity_not_signed_in`. Only three `ListConversations`
+  calls and one `RetrieveUserQuotaSummary` call were made; there were no writes,
+  conversation reads, or step reads, and the token was not output. The app was
+  quit at 22:07, no Antigravity/language-server process or listener remained,
+  the old AutoResumeAgent process was untouched, and the temporary snapshot was
+  deleted. An earlier raw probe had also found `GetUserStatus` not signed in,
+  quota 500, and `GetUserQuotaSummary` 404 (2.43.0: 501). Sign-in, quota
+  success, the 429 step shape, `GetCascadeTrajectorySteps`,
+  `SendUserCascadeMessage`, and Engine recovery remain **unverified** on Mac;
+  Windows 2.43.0 is the only real behavioral baseline.
+- **Not verified:** a complete real quota-exhausted → reset → automatic Engine
+  recovery; adapter delivery to a real quota-exhausted conversation (the submit
+  probe did not involve exhaustion); images for Antigravity (not implemented);
+  `start_turn` (not implemented); other Antigravity versions or platforms;
+  live behavior with multiple concurrent hubs or stale hub files; signed-in
+  macOS quota behavior. Automatic recovery is covered by the offline fake-hub
+  Engine cases, not by a live quota reset. The full automated suite ran on
+  Windows 11 x64 only; no pytest suite ran on Linux x64 or macOS arm64, whose
+  1.3.0 evidence is limited to native packaging and extracted packaged
+  CLI/GUI startup smoke. No installer flow was exercised on Linux or macOS.
+  The archives are unsigned and not notarized (the macOS bundle has only
+  PyInstaller's ad-hoc signature). Publication, signed-manifest deployment and
+  live update/rollout checks are separate release-time steps and are not
+  established by this local evidence. See
+  [COMPATIBILITY.md](COMPATIBILITY.md) for the verification matrix.
+
 ## v1.2.2 — choose any session for pending messages (2026-12-16)
 
 - 307 automated tests pass on all three hosts: macOS 27.2.1 arm64 (172.48 s,
@@ -323,11 +524,24 @@ auto-resume-agent usage
 python scripts/build.py
 ```
 
-`doctor` reads official app-server methods and does not send a continuation. `check` is different: it may submit if recovery is enabled and selected sessions qualify.
+`doctor` reads the selected agent's read-only interfaces — Codex app-server
+methods, OpenCode session/usage routes, or the Antigravity hub and conversation
+RPCs — and does not send a continuation. Antigravity `doctor` never calls
+`SendUserCascadeMessage`. `check` is different: it may submit if recovery is
+enabled and selected sessions qualify.
 
 ## Known limits
 
 Codex CLI 0.163.0 is the integration baseline. App-server is experimental. Other versions must pass doctor and may require adapter changes. Queued delivery requires an eligible session consumer; closed conversations can stay queued. After 10 minutes a queued recovery becomes Needs attention; a user-confirmed retry can resume the exact stored thread, but no automatic takeover or blind resend is implemented, and an original queued message may still run. A newer turn is displayed as progression, never as proven delivery of this tool's continuation. Exactly-once execution cannot be promised across the CLI boundary. The monitor cannot coordinate with the reference Windows product; do not enable both on one session.
+
+Google Antigravity 2.43.0 on Windows 11 is the baseline; macOS arm64 2.38.0 was
+checked read-only only. The adapter supports text recovery and pending messages
+only: there are no images, no `start_turn` retry, no five-hour window starter,
+and no Console login. It does not infer a conversation's model group; the quota
+snapshot is group-aware, and an all-exhausted snapshot uses the earliest group
+reset. A complete live quota-exhausted → reset → automatic Engine send was not
+verified; the Engine cases use a fake hub, and the one-off `Antigravity.submit()`
+probe covered only the send path. See [COMPATIBILITY.md](COMPATIBILITY.md).
 
 ## v0.4.0 interface and Windows deployment
 

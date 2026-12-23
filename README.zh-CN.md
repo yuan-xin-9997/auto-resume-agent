@@ -6,7 +6,7 @@
 
 ### Agent 撞到额度上限，让它自己继续。
 
-**跨平台桌面监控工具：观察 Codex 与 OpenCode 的额度，额度恢复后继续被中断的同一个会话。**
+**跨平台桌面监控工具：观察 Codex、OpenCode 与 Google Antigravity 的额度，额度恢复后继续被中断的同一个会话。**
 
 [![Release](https://img.shields.io/badge/release-latest-blue)](https://github.com/yuan-xin-9997/auto-resume-agent/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)](#下载安装)
@@ -34,8 +34,19 @@
 - **Codex CLI / Codex Desktop**：实测 Codex CLI `0.163.0`（实验性 app-server 接口）。
 - **OpenCode 1.19.x**：HTTP 会话 API。
 - **OpenCode 2.x 桌面版**：实验性 `/api`，包含 OpenCode Go / Go Plus 额度窗口。
+- **Google Antigravity 桌面应用**：本机 language server；Windows 11 x64 基线为 `2.43.0`。macOS arm64 的 `2.38.0` 仅做过只读检查。它是 Google 的桌面应用，不是独立的 Antigravity Prism 插件。
 
-Claude Code、Gemini CLI 和仅云端的 Codex 会话暂未实现。
+Claude Code、Gemini CLI、独立的 Antigravity Prism 插件和仅云端的 Codex 会话暂未实现。
+
+### Google Antigravity 桌面应用
+
+Auto Resume Agent 也支持同一台电脑上的 Google **Antigravity 桌面应用**。请先启动并登录 Antigravity。程序会从 `~/.gemini/antigravity/daemon/hub_*.json`（或 `ANTIGRAVITY_HOME` 指定的配置根目录）自动发现本机 language server；无需配置 URL、Token 或 CSRF 字段。CSRF 请求头值只在每次请求时从当前 hub 文件读取，不保存、不记录日志、也不显示。
+
+额度卡片显示 **Gemini Models** 和 **Claude and GPT models** 两个模型组，每组各有 5 小时和每周窗口。只有一组内所有窗口都有剩余额度，该组才可用；缺失或不完整的数据显示为未知，不会视为可用。恢复按失败轮次自己的结构化 `429` / `QUOTA_EXHAUSTED` 重置时间调度，而不是按整个账号的额度快照。Antigravity 默认自动监控运行中和因额度失败中断的会话，但**自动恢复发送默认关闭，需明确开启**。在仪表盘选择 Antigravity，或在 CLI 中使用 `--agent antigravity`；CLI 默认仍为 Codex。
+
+自动恢复和待发送消息都通过一次纯文本 `SendUserCascadeMessage` 请求发往原会话 ID。HTTP 2xx 且返回 JSON 对象为**已接受**，只表示本机 language server 已收到请求，不证明新一轮已运行或完成；超时、异常、非 2xx 或非对象响应为**投递不确定**，不会自动重试或重发。Antigravity 的待发送消息仅支持文字，带图片会在请求前以 `images_unsupported` 失败。Antigravity 没有 `start_turn`，无法重试排队的恢复；可选的 5 小时窗口启动仅支持 Codex。其会话列表不提供工作目录，因此“项目”列可能为空，选择器按名称或 ID 搜索。
+
+**Antigravity 实测范围：**基线为 Windows 11 x64 + Antigravity **2.43.0**。macOS arm64 + **2.38.0** 仅做过只读检查（未登录，未发送，也未验证恢复）；Linux 未进行 Antigravity 实机测试。真实额度耗尽会话上的自动恢复和实际投递仍未端到端验证；其他版本、多个并发 hub 和陈旧 hub 文件也未验证。详情见[兼容性矩阵](docs/COMPATIBILITY.md)与[实际测试记录](docs/TESTING.md)。
 
 ## 界面预览
 
@@ -56,23 +67,25 @@ Claude Code、Gemini CLI 和仅云端的 Codex 会话暂未实现。
 
 | 功能 | 说明 |
 | --- | --- |
-| 额度监控 | 5 小时、每周、每月窗口，剩余百分比、重置时间和上次检查时间。 |
-| 精确会话恢复 | 继续指令发往保存的会话 UUID / `ses_...` ID，不会发给“最新会话”。 |
+| 额度监控 | 按 Agent 显示实际报告的额度窗口（5 小时、每周，以及提供时的每月窗口）、剩余百分比、重置时间和上次检查时间。Antigravity 显示 **Gemini Models** 与 **Claude and GPT models** 两个模型组。 |
+| 精确会话恢复 | 继续指令发往保存的会话／对话 ID，不会发给“最新会话”。 |
 | 只恢复明确故障 | 结构化额度上限、限流和临时连接/服务故障；用户取消和未知错误不会触发。 |
-| 诚实的状态 | `已排队`、`已接受`、`投递不确定`、`会话已继续` 分开报告；接受不等于执行。 |
+| 诚实的状态 | `已排队`、`已接受`、`投递不确定`、`会话已继续` 分开报告；`已排队`仅表示 Codex CLI 接受，Antigravity 的`已接受`仅表示本机 language server 收到请求，都不证明一轮已运行或完成。 |
 | 睡眠唤醒 | 唤醒后重新计算截止时间；错过多个窗口也只尝试一次。 |
 | 持久化声明 | 提交前先落库，崩溃或超时不会盲目重发。 |
-| 自动纳管 | 运行中和因额度中断的会话自动加入监控；完成的会话在宽限期后自动移出。 |
-| Codex 窗口启动 | 可选：没有待恢复任务时，在下一个五小时窗口发送一次正常请求。默认关闭。 |
+| 自动纳管 | 运行中和因额度中断的会话自动加入监控；完成的会话在宽限期后自动移出。Antigravity 默认开启自动监控，但恢复发送仍需主动开启。 |
+| Codex 窗口启动 | 仅 Codex 提供可选功能：没有待恢复任务时，在下一个五小时窗口发送一次正常请求。默认关闭。 |
 | 五种语言 | English · 简体中文 · 繁體中文 · 日本語 · 한국어。 |
 | 签名更新 | 每日检查签名清单，校验 SHA-256 后原地更新并支持回滚；可选 Stable / Beta 通道。 |
 | 本地隐私 | 状态保存在本地 SQLite，无遥测。应用每天最多检查一次签名更新清单，可在设置中关闭。 |
-| 待发送消息 | 可为任意已知会话预先编写文字和图片；支持搜索会话列表或手动输入会话 ID，额度恢复后投递到该确切会话。 |
-| CLI | `usage`、`sessions`、`status`、`doctor`、`watch`、`check`、`add`、`enable` 和授权命令，支持 JSON 和退出码。 |
+| 待发送消息 | 可为任意已知会话在本地预先编写消息；支持搜索会话列表或手动输入会话 ID，额度恢复后投递到该确切会话。Antigravity 仅支持文字；Codex 和 OpenCode 还支持图片。 |
+| CLI | `usage`、`sessions`、`status`、`doctor`、`watch`、`check`、`add`、`enable`、`interval` 和授权命令，以及 Codex／Antigravity 的 `auto-watch`，支持 JSON 和退出码；用 `--agent` 选择 OpenCode 或 Antigravity。 |
 
 ## 下载安装
 
 从 [Releases](https://github.com/yuan-xin-9997/auto-resume-agent/releases/latest) 下载对应系统和处理器的压缩包。原生包自带 Python；**你使用的 Agent 需要单独安装并登录**。
+
+实测基线：Codex CLI `0.163.0`；OpenCode `1.19.3`（v1 HTTP API）与 `2.2.5`（2.x 桌面 `/api`，实验性）；Google Antigravity 桌面应用 `2.43.0`（Windows 11 x64）。macOS arm64 的 Antigravity `2.38.0` 仅做过只读检查。其他版本请先运行 `doctor`；Codex app-server 接口属实验性，旧版本可能缺少所需方法。接口方法或响应字段缺失时，`doctor` 会报告 `compatible`、失败检查项及 `automatic_sending: blocked`，不会提交继续指令。
 
 | 系统 | 包名 | 安装方式 |
 | --- | --- | --- |
@@ -81,24 +94,24 @@ Claude Code、Gemini CLI 和仅云端的 Codex 会话暂未实现。
 | macOS 27 Apple Silicon | [`AutoResumeAgent-macos-arm64.tar.gz`](https://github.com/yuan-xin-9997/auto-resume-agent/releases/latest/download/AutoResumeAgent-macos-arm64.tar.gz) | 解压，运行 `sh install.sh`，打开 `~/Applications/AutoResumeAgent.app`。 |
 | macOS 27 Intel | [`AutoResumeAgent-macos-x64.tar.gz`](https://github.com/yuan-xin-9997/auto-resume-agent/releases/download/v1.0.0/AutoResumeAgent-macos-x64.tar.gz) | 同上，Intel 版本。最新版本暂无 Intel 构建，此链接指向 1.0.0。 |
 
-1.2.2 支持为待发送消息选择任意已知会话，提供 Windows x64、Linux x64 和 macOS Apple Silicon。Intel macOS 在有 x64 构建前继续使用 1.0.0。
+1.3.0 新增 Google Antigravity 桌面应用支持，并提供 Windows x64、Linux x64 和 macOS arm64 安装包。Intel macOS 仍停留在 1.0.0，不属于 1.3.0。
 
 校验值：[`SHA256SUMS.txt`](https://github.com/yuan-xin-9997/auto-resume-agent/releases/latest/download/SHA256SUMS.txt)。
 
-安装包未签名、未公证。如系统提示，请按系统正常流程确认。macOS 命令行安装在 `~/.local/bin`，必要时加入 `PATH`。
+安装包未使用商业证书签名，也未公证；macOS 包仅带 PyInstaller 的 ad-hoc 签名。如系统提示，请按系统正常流程确认；安装脚本不会修改系统安全设置。macOS 命令行安装在 `~/.local/bin`，必要时加入 `PATH`。
 
 解压前校验 SHA-256：
 
 ```powershell
-Get-FileHash .\AutoResumeAgent-v1.2.2-windows-x64.zip -Algorithm SHA256
+Get-FileHash .\AutoResumeAgent-v1.3.0-windows-x64.zip -Algorithm SHA256
 ```
 
 ```sh
-sha256sum AutoResumeAgent-v1.2.2-linux-x64.tar.gz
-shasum -a 256 AutoResumeAgent-v1.2.2-macos-arm64.tar.gz
+sha256sum AutoResumeAgent-v1.3.0-linux-x64.tar.gz
+shasum -a 256 AutoResumeAgent-v1.3.0-macos-arm64.tar.gz
 ```
 
-压缩包旁的 `.sha256` 文件包含期望值。实测版本和证据级别见[兼容性矩阵](docs/COMPATIBILITY.md)。
+压缩包旁的 `.sha256` 文件包含期望值。实测版本和证据级别见[兼容性矩阵](docs/COMPATIBILITY.md)，验证详情见[实际测试记录](docs/TESTING.md)。
 
 ## 价格与授权
 
@@ -141,13 +154,13 @@ auto-resume-agent deactivate
 ## 常见问题
 
 **支持哪些 Agent？**
-Codex CLI / Codex Desktop（实测 `0.163.0`）和 OpenCode 1.19.x / 2.x。Claude Code、Gemini CLI、仅云端 Codex 会话暂未实现。
+Codex CLI / Codex Desktop（实测 `0.163.0`）、OpenCode 1.19.x / 2.x，以及 Google Antigravity 桌面应用（不是 Prism；恢复发送默认关闭，需明确开启；待发送消息仅支持文字）。Claude Code、Gemini CLI、仅云端 Codex 会话暂未实现。
 
 **“已排队”是什么意思？**
 表示 Codex CLI 已接受继续消息，但不能证明原会话已经执行。请保持原会话打开。排队超过 10 分钟会变成 **需要处理**，可以在应用中确认后重试。
 
 **程序会把我的对话上传吗？**
-不会。会话元数据在本机读取。领取授权时只把机器码（8 字节哈希 + 校验码）和订单信息发送到商店。每日更新检查只发送当前版本和平台，可在设置中关闭。软件没有遥测。
+不会。会话元数据在本机读取。对 Antigravity，程序的集成请求只发往本机回环地址上的 language server，并在每次请求时读取 CSRF 值，不保存、不记录日志、不显示。领取授权时只把机器码（8 字节哈希 + 校验码）和订单信息发送到商店。每日更新检查只发送当前版本和平台，可在设置中关闭。软件没有遥测。
 
 **激活需要联网吗？**
 不需要。激活码由内置公钥离线验证；网络只用于领取激活码。
@@ -156,7 +169,7 @@ Codex CLI / Codex Desktop（实测 `0.163.0`）和 OpenCode 1.19.x / 2.x。Claud
 默认一个订单覆盖 2 台电脑。每台电脑用自己的机器码领取一个码。激活码不能转移到另一台电脑；更换电脑请联系支持。
 
 **试用结束后还能用吗？**
-额度卡片、会话列表、活动记录和 `doctor` 仍然可用；自动恢复、窗口启动和排队任务重试需要授权。
+额度卡片、会话列表、活动记录和 `doctor` 仍然可用；自动恢复、Codex 窗口启动和排队任务重试需要授权。
 
 **支持哪些支付方式？**
 Creem 作为 Merchant of Record 负责银行卡、本地支付、税费、发票和退款。具体方式取决于国家，在结账页显示。
@@ -165,7 +178,7 @@ Creem 作为 Merchant of Record 负责银行卡、本地支付、税费、发票
 购买后 14 天内联系支持，附上订单号和问题描述。见[退款政策](https://autoresume.yuan-xin.top/refund)。
 
 **安装包签名了吗？**
-应用安装包未签名、未公证。更新清单使用独立的 ECDSA P-256 签名，安装前会校验压缩包的 SHA-256。完整性和来源仍以 Releases 页面和校验值为准。
+应用安装包未使用商业证书签名，也未公证；macOS 包仅带 PyInstaller 的 ad-hoc 签名。更新清单使用独立的 ECDSA P-256 签名，安装前会校验压缩包的 SHA-256。完整性和来源仍以 Releases 页面和校验值为准。
 
 **自动更新是如何工作的？**
 已安装的用户级副本每天最多检查一次签名清单。点击**下载并安装**后会校验清单签名与压缩包 SHA-256，原地替换安装目录并保留上一版本用于回滚。便携版和源码运行不会修改自身，只显示下载链接。可在**设置 → 更新**中选择 **Stable** / **Beta** 或关闭检查。
